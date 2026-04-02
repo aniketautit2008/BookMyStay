@@ -1,69 +1,50 @@
 import java.util.*;
 
-// Room class (Domain Model)
-class Room {
-    String type;
-    double price;
+// Reservation class
+class Reservation {
+    String guestName;
+    String roomType;
 
-    public Room(String type, double price) {
-        this.type = type;
-        this.price = price;
+    public Reservation(String guestName, String roomType) {
+        this.guestName = guestName;
+        this.roomType = roomType;
     }
 
-    public void displayDetails() {
-        System.out.println("Room Type: " + type + " | Price: ₹" + price);
-    }
-}
-
-// Inventory class (State Holder)
-class RoomInventory {
-    private Map<String, Integer> availability = new HashMap<>();
-
-    public void addRoom(String type, int count) {
-        availability.put(type, count);
-    }
-
-    public Map<String, Integer> getAvailability() {
-        return availability; // read-only usage expected
+    @Override
+    public String toString() {
+        return guestName + " requested " + roomType;
     }
 }
 
-// Main class
 public class Main {
 
     public static void main(String[] args) {
 
         System.out.println("=== Book My Stay App ===");
 
-        // Step 1: Setup room inventory
-        RoomInventory inventory = new RoomInventory();
-        inventory.addRoom("Deluxe", 3);
-        inventory.addRoom("Suite", 0);
-        inventory.addRoom("Standard", 5);
+        // Queue to store booking requests
+        Queue<Reservation> bookingQueue = new LinkedList<>();
 
-        // Step 2: Setup room details
-        Map<String, Room> roomDetails = new HashMap<>();
-        roomDetails.put("Deluxe", new Room("Deluxe", 3000));
-        roomDetails.put("Suite", new Room("Suite", 7000));
-        roomDetails.put("Standard", new Room("Standard", 2000));
+        // Step 1: Add booking requests
+        bookingQueue.add(new Reservation("Aniket", "Deluxe"));
+        bookingQueue.add(new Reservation("Rahul", "Suite"));
+        bookingQueue.add(new Reservation("Priya", "Standard"));
 
-        // Step 3: Search (READ-ONLY OPERATION)
-        System.out.println("\nAvailable Rooms:\n");
+        System.out.println("\nBooking Requests Added to Queue:\n");
 
-        for (Map.Entry<String, Integer> entry : inventory.getAvailability().entrySet()) {
-            String type = entry.getKey();
-            int count = entry.getValue();
-
-            // Filter unavailable rooms
-            if (count > 0) {
-                Room room = roomDetails.get(type);
-
-                room.displayDetails();
-                System.out.println("Available Units: " + count);
-                System.out.println("------------------------");
-            }
+        // Display queue
+        for (Reservation r : bookingQueue) {
+            System.out.println(r);
         }
 
-        System.out.println("\n(Search completed without modifying inventory)");
+        // Step 2: Process queue (FIFO demonstration)
+        System.out.println("\nProcessing Requests (FIFO Order):\n");
+
+        while (!bookingQueue.isEmpty()) {
+            Reservation current = bookingQueue.poll(); // removes head
+            System.out.println("Processing: " + current);
+        }
+
+        System.out.println("\nAll requests processed fairly.");
     }
 }
