@@ -1,50 +1,67 @@
 import java.util.*;
 
-// Reservation class
-class Reservation {
-    String guestName;
-    String roomType;
+// Service class
+class Service {
+    String name;
+    double cost;
 
-    public Reservation(String guestName, String roomType) {
-        this.guestName = guestName;
-        this.roomType = roomType;
+    public Service(String name, double cost) {
+        this.name = name;
+        this.cost = cost;
     }
 
     @Override
     public String toString() {
-        return guestName + " requested " + roomType;
+        return name + " (₹" + cost + ")";
     }
 }
 
-public class Main {
+public class Main{
 
     public static void main(String[] args) {
 
         System.out.println("=== Book My Stay App ===");
 
-        // Queue to store booking requests
-        Queue<Reservation> bookingQueue = new LinkedList<>();
+        // Step 1: Assume reservation IDs already exist (from UC6)
+        String res1 = "RES-101";
+        String res2 = "RES-102";
 
-        // Step 1: Add booking requests
-        bookingQueue.add(new Reservation("Aniket", "Deluxe"));
-        bookingQueue.add(new Reservation("Rahul", "Suite"));
-        bookingQueue.add(new Reservation("Priya", "Standard"));
+        // Step 2: Map reservation → list of services
+        Map<String, List<Service>> addOnMap = new HashMap<>();
 
-        System.out.println("\nBooking Requests Added to Queue:\n");
+        // Step 3: Create services
+        Service breakfast = new Service("Breakfast", 500);
+        Service spa = new Service("Spa", 1500);
+        Service pickup = new Service("Airport Pickup", 800);
 
-        // Display queue
-        for (Reservation r : bookingQueue) {
-            System.out.println(r);
+        // Step 4: Assign services to reservations
+        addOnMap.putIfAbsent(res1, new ArrayList<>());
+        addOnMap.get(res1).add(breakfast);
+        addOnMap.get(res1).add(spa);
+
+        addOnMap.putIfAbsent(res2, new ArrayList<>());
+        addOnMap.get(res2).add(pickup);
+
+        // Step 5: Display services and calculate cost
+        System.out.println("\nAdd-On Services:\n");
+
+        for (String resId : addOnMap.keySet()) {
+
+            List<Service> services = addOnMap.get(resId);
+
+            System.out.println("Reservation ID: " + resId);
+
+            double totalCost = 0;
+
+            for (Service s : services) {
+                System.out.println(" - " + s);
+                totalCost += s.cost;
+            }
+
+            System.out.println("Total Add-On Cost: ₹" + totalCost);
+            System.out.println("---------------------------");
         }
 
-        // Step 2: Process queue (FIFO demonstration)
-        System.out.println("\nProcessing Requests (FIFO Order):\n");
-
-        while (!bookingQueue.isEmpty()) {
-            Reservation current = bookingQueue.poll(); // removes head
-            System.out.println("Processing: " + current);
-        }
-
-        System.out.println("\nAll requests processed fairly.");
+        System.out.println("\n(Core booking remains unchanged)");
     }
 }
