@@ -1,85 +1,88 @@
 import java.util.*;
 
-// Reservation class
+// Custom Exception
+class InvalidBookingException extends Exception {
+    public InvalidBookingException(String message) {
+        super(message);
+    }
+}
+
+// Reservation Class
 class Reservation {
     String guestName;
     String roomType;
-    String roomId;
 
-    public Reservation(String guestName, String roomType, String roomId) {
+    public Reservation(String guestName, String roomType) {
         this.guestName = guestName;
         this.roomType = roomType;
-        this.roomId = roomId;
-    }
-
-    @Override
-    public String toString() {
-        return guestName + " | " + roomType + " | " + roomId;
     }
 }
 
-// Booking History (stores data)
-class BookingHistory {
-    private List<Reservation> history = new ArrayList<>();
+// Inventory Service
+class InventoryService {
+    private Map<String, Integer> inventory = new HashMap<>();
 
-    public void addReservation(Reservation r) {
-        history.add(r);
+    public InventoryService() {
+        inventory.put("Deluxe", 2);
+        inventory.put("Suite", 1);
+        inventory.put("Standard", 0); // intentionally zero
     }
 
-    public List<Reservation> getAllReservations() {
-        return history; // read-only usage expected
-    }
-}
+    public void validateAndReserve(Reservation r) throws InvalidBookingException {
 
-// Reporting Service
-class BookingReportService {
-
-    public void generateReport(List<Reservation> reservations) {
-
-        System.out.println("\n=== Booking Report ===\n");
-
-        Map<String, Integer> roomCount = new HashMap<>();
-
-        for (Reservation r : reservations) {
-            roomCount.put(r.roomType,
-                    roomCount.getOrDefault(r.roomType, 0) + 1);
+        // Step 1: Validate room type
+        if (!inventory.containsKey(r.roomType)) {
+            throw new InvalidBookingException("Invalid Room Type: " + r.roomType);
         }
 
-        // Display report
-        for (String type : roomCount.keySet()) {
-            System.out.println(type + " Bookings: " + roomCount.get(type));
+        // Step 2: Check availability
+        int available = inventory.get(r.roomType);
+
+        if (available <= 0) {
+            throw new InvalidBookingException("No rooms available for: " + r.roomType);
         }
 
-        System.out.println("\nTotal Bookings: " + reservations.size());
+        // Step 3: Reserve (safe update)
+        inventory.put(r.roomType, available - 1);
+
+        System.out.println("Booking confirmed for " + r.guestName + " in " + r.roomType);
+    }
+
+    public void displayInventory() {
+        System.out.println("\nCurrent Inventory:");
+        for (String type : inventory.keySet()) {
+            System.out.println(type + " → " + inventory.get(type));
+        }
     }
 }
 
-// Main class
-public class Main{
+// Main Class
+public class Main {
 
     public static void main(String[] args) {
 
         System.out.println("=== Book My Stay App ===");
 
-        // Step 1: Booking history
-        BookingHistory history = new BookingHistory();
+        InventoryService service = new InventoryService();
 
-        // Step 2: Add confirmed bookings
-        history.addReservation(new Reservation("Aniket", "Deluxe", "DE-101"));
-        history.addReservation(new Reservation("Rahul", "Suite", "SU-201"));
-        history.addReservation(new Reservation("Priya", "Deluxe", "DE-102"));
-        history.addReservation(new Reservation("Neha", "Standard", "ST-301"));
+        // Test Inputs
+        List<Reservation> requests = Arrays.asList(
+                new Reservation("Aniket", "Deluxe"),   // valid
+                new Reservation("Rahul", "Standard"),  // no availability
+                new Reservation("Priya", "Suite"),     // valid
+                new Reservation("Neha", "Premium")     // invalid type
+        );
 
-        // Step 3: Display all bookings (chronological)
-        System.out.println("\nBooking History:\n");
-        for (Reservation r : history.getAllReservations()) {
-            System.out.println(r);
+        for (Reservation r : requests) {
+            try {
+                service.validateAndReserve(r);
+            } catch (InvalidBookingException e) {
+                System.out.println("Booking Failed: " + e.getMessage());
+            }
         }
 
-        // Step 4: Generate report
-        BookingReportService reportService = new BookingReportService();
-        reportService.generateReport(history.getAllReservations());
+        service.displayInventory();
 
-        System.out.println("\n(Reporting completed without modifying history)");
+        System.out.println("\n(System continues running safely)");
     }
 }
