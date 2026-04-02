@@ -1,72 +1,69 @@
+import java.io.*;
 import java.util.*;
 
-// Reservation
-class Reservation {
+// Reservation class
+class Reservation implements Serializable {
     String guestName;
     String roomType;
+    String roomId;
 
-    public Reservation(String guestName, String roomType) {
+    public Reservation(String guestName, String roomType, String roomId) {
         this.guestName = guestName;
         this.roomType = roomType;
-    }
-}
-
-// Shared Booking Processor
-class BookingProcessor {
-
-    private Queue<Reservation> requestQueue = new LinkedList<>();
-    private Map<String, Integer> inventory = new HashMap<>();
-
-    public BookingProcessor() {
-        inventory.put("Deluxe", 2); // limited rooms
-    }
-
-    // Add requests (not critical section)
-    public void addRequest(Reservation r) {
-        requestQueue.offer(r);
-    }
-
-    // Critical Section
-    public synchronized void processBooking() {
-
-        if (requestQueue.isEmpty()) return;
-
-        Reservation r = requestQueue.poll();
-
-        int available = inventory.getOrDefault(r.roomType, 0);
-
-        if (available > 0) {
-            // simulate delay (race condition exposure)
-            try { Thread.sleep(100); } catch (InterruptedException e) {}
-
-            inventory.put(r.roomType, available - 1);
-
-            System.out.println(Thread.currentThread().getName() +
-                    " → Booking confirmed for " + r.guestName);
-        } else {
-            System.out.println(Thread.currentThread().getName() +
-                    " → Booking failed for " + r.guestName + " (No rooms)");
-        }
-    }
-
-    public void displayInventory() {
-        System.out.println("\nFinal Inventory: " + inventory);
-    }
-}
-
-// Worker Thread
-class BookingThread extends Thread {
-
-    private BookingProcessor processor;
-
-    public BookingThread(BookingProcessor processor, String name) {
-        super(name);
-        this.processor = processor;
+        this.roomId = roomId;
     }
 
     @Override
-    public void run() {
-        processor.processBooking();
+    public String toString() {
+        return guestName + " | " + roomType + " | " + roomId;
+    }
+}
+
+// System State Wrapper
+class SystemState implements Serializable {
+    Map<String, Integer> inventory;
+    List<Reservation> bookings;
+
+    public SystemState(Map<String, Integer> inventory, List<Reservation> bookings) {
+        this.inventory = inventory;
+        this.bookings = bookings;
+    }
+}
+
+// Persistence Service
+class PersistenceService {
+
+    private static final String FILE_NAME = "system_state.dat";
+
+    // Save state
+    public void save(SystemState state) {
+        try (ObjectOutputStream oos =
+                     new ObjectOutputStream(new FileOutputStream(FILE_NAME))) {
+
+            oos.writeObject(state);
+            System.out.println("State saved successfully.");
+
+        } catch (IOException e) {
+            System.out.println("Error saving state: " + e.getMessage());
+        }
+    }
+
+    // Load state
+    public SystemState load() {
+        try (ObjectInputStream ois =
+                     new ObjectInputStream(new FileInputStream(FILE_NAME))) {
+
+            System.out.println("State loaded successfully.");
+            return (SystemState) ois.readObject();
+
+        } catch (FileNotFoundException e) {
+            System.out.println("No previous state found. Starting fresh.");
+        } catch (Exception e) {
+            System.out.println("Error loading state: " + e.getMessage());
+        }
+
+        // fallback safe state
+        return new SystemState(new HashMap<>(), new ArrayList<>());
     }
 }
 
@@ -75,38 +72,41 @@ public class Main {
 
     public static void main(String[] args) {
 
-        System.out.println("=== Concurrent Booking Simulation ===");
+        System.out.println("=== Book My Stay App ===");
 
-        BookingProcessor processor = new BookingProcessor();
+        PersistenceService service = new PersistenceService();
 
-        // Add multiple requests (more than available rooms)
-        processor.addRequest(new Reservation("Aniket", "Deluxe"));
-        processor.addRequest(new Reservation("Rahul", "Deluxe"));
-        processor.addRequest(new Reservation("Priya", "Deluxe"));
-        processor.addRequest(new Reservation("Neha", "Deluxe"));
+        // STEP 1: Load previous state
+        SystemState state = service.load();
 
-        // Create threads (simulate multiple users)
-        Thread t1 = new BookingThread(processor, "Thread-1");
-        Thread t2 = new BookingThread(processor, "Thread-2");
-        Thread t3 = new BookingThread(processor, "Thread-3");
-        Thread t4 = new BookingThread(processor, "Thread-4");
+        // If fresh start, initialize
+        if (state.inventory.isEmpty()) {
+            state.inventory.put("Deluxe", 2);
+            state.inventory.put("Suite", 1);
+        }
 
-        // Start threads
-        t1.start();
-        t2.start();
-        t3.start();
-        t4.start();
+        // STEP 2: Simulate bookings
+        state.bookings.add(new Reservation("Aniket", "Deluxe", "DE-101"));
+        state.bookings.add(new Reservation("Rahul", "Suite", "SU-201"));
 
-        // Wait for all threads to finish
-        try {
-            t1.join();
-            t2.join();
-            t3.join();
-            t4.join();
-        } catch (InterruptedException e) {}
+        // Update inventory
+        state.inventory.put("Deluxe", state.inventory.get("Deluxe") - 1);
+        state.inventory.put("Suite", state.inventory.get("Suite") - 1);
 
-        processor.displayInventory();
+        // STEP 3: Display current state
+        System.out.println("\nCurrent Bookings:");
+        for (Reservation r : state.bookings) {
+            System.out.println(r);
+        }
 
-        System.out.println("\n(System remained consistent under concurrency)");
+        System.out.println("\nInventory:");
+        for (String type : state.inventory.keySet()) {
+            System.out.println(type + " → " + state.inventory.get(type));
+        }
+
+        // STEP 4: Save state before exit
+        service.save(state);
+
+        System.out.println("\n(System state persisted successfully)");
     }
 }
