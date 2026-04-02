@@ -9,42 +9,76 @@ class Reservation {
         this.guestName = guestName;
         this.roomType = roomType;
     }
-
-    @Override
-    public String toString() {
-        return guestName + " requested " + roomType;
-    }
 }
 
-public class Main {
+// Main class
+public class UseCase6RoomAllocationService {
 
     public static void main(String[] args) {
 
         System.out.println("=== Book My Stay App ===");
 
-        // Queue to store booking requests
-        Queue<Reservation> bookingQueue = new LinkedList<>();
+        // Step 1: Inventory
+        Map<String, Integer> inventory = new HashMap<>();
+        inventory.put("Deluxe", 2);
+        inventory.put("Suite", 1);
+        inventory.put("Standard", 2);
 
-        // Step 1: Add booking requests
-        bookingQueue.add(new Reservation("Aniket", "Deluxe"));
-        bookingQueue.add(new Reservation("Rahul", "Suite"));
-        bookingQueue.add(new Reservation("Priya", "Standard"));
+        // Step 2: Booking Queue (FIFO)
+        Queue<Reservation> queue = new LinkedList<>();
+        queue.add(new Reservation("Aniket", "Deluxe"));
+        queue.add(new Reservation("Rahul", "Suite"));
+        queue.add(new Reservation("Priya", "Deluxe"));
+        queue.add(new Reservation("Neha", "Deluxe")); // may fail
 
-        System.out.println("\nBooking Requests Added to Queue:\n");
+        // Step 3: Track allocated room IDs
+        Set<String> allocatedRoomIds = new HashSet<>();
 
-        // Display queue
-        for (Reservation r : bookingQueue) {
-            System.out.println(r);
+        // Step 4: Map room type → assigned IDs
+        Map<String, Set<String>> allocationMap = new HashMap<>();
+
+        // Step 5: Process queue
+        System.out.println("\nProcessing Bookings:\n");
+
+        while (!queue.isEmpty()) {
+
+            Reservation r = queue.poll();
+            String type = r.roomType;
+
+            // Check availability
+            if (inventory.getOrDefault(type, 0) > 0) {
+
+                // Generate unique room ID
+                String roomId;
+                do {
+                    roomId = type.substring(0, 2).toUpperCase() + "-" + (int)(Math.random() * 1000);
+                } while (allocatedRoomIds.contains(roomId));
+
+                // Add to allocated set
+                allocatedRoomIds.add(roomId);
+
+                // Map room type to IDs
+                allocationMap.putIfAbsent(type, new HashSet<>());
+                allocationMap.get(type).add(roomId);
+
+                // Update inventory
+                inventory.put(type, inventory.get(type) - 1);
+
+                // Confirm booking
+                System.out.println("Booking CONFIRMED for " + r.guestName +
+                        " | Room: " + type +
+                        " | ID: " + roomId);
+
+            } else {
+                System.out.println("Booking FAILED for " + r.guestName +
+                        " | Room: " + type + " not available");
+            }
         }
 
-        // Step 2: Process queue (FIFO demonstration)
-        System.out.println("\nProcessing Requests (FIFO Order):\n");
-
-        while (!bookingQueue.isEmpty()) {
-            Reservation current = bookingQueue.poll(); // removes head
-            System.out.println("Processing: " + current);
+        // Final allocation summary
+        System.out.println("\nFinal Allocation Map:");
+        for (String type : allocationMap.keySet()) {
+            System.out.println(type + " -> " + allocationMap.get(type));
         }
-
-        System.out.println("\nAll requests processed fairly.");
     }
 }
